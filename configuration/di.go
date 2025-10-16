@@ -1,0 +1,95 @@
+package configuration
+
+import (
+	"fmt"
+	"net/http"
+	"voice/writer/internal/api/application/controller"
+	"voice/writer/internal/api/application/handler"
+	"voice/writer/internal/api/domain/service"
+	"voice/writer/internal/api/infrastructure/repository/postgresql"
+	"voice/writer/internal/model"
+
+	"github.com/daeroworld/shared/database"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+)
+
+type Container struct {
+	Router            *gin.Engine
+	Variable          *Variable
+	PostgresqlWrapper *database.PostgresqlWrapper
+	Handler           handler.IHandler
+	ctrl              controller.IController
+}
+
+func (c *Container) GetHttpHandler() http.Handler {
+	return c.Router.Handler()
+}
+
+func (c *Container) InitVariable() error {
+	c.Variable = NewVariable()
+	return nil
+}
+
+func (c *Container) SetRouter(router any) {
+	c.Router = router.(*gin.Engine)
+
+	front := fmt.Sprintf("http://%s:%d", c.Variable.Frontend.Ip, c.Variable.Frontend.Port)
+	c.Router.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{front}, // Allow frontend domain
+		AllowMethods:     []string{"GET", "POST", "OPTIONS", "PATCH", "DELETE"},
+		AllowHeaders:     []string{"Content-Type", "Authorization"},
+		AllowCredentials: true,
+	}))
+}
+
+func (c *Container) DefineDatabase(databaseWrappers ...any) error {
+	c.PostgresqlWrapper = database.ConnectPostgresqlDatabase(c.Variable.Database)
+	//ctnrMysqlWrapper := databaseWrappers[0].(*database.MysqlWrapper)
+	err := c.PostgresqlWrapper.Driver.AutoMigrate(&model.File{})
+	if err != nil {
+		return err
+	}
+	//c.MysqlWrapper = ctnrMysqlWrapper
+	return nil
+}
+
+func (c *Container) DefineRoute(router interface{}) error {
+	ginRouter, ok := router.(*gin.Engine)
+	if !ok {
+		ginRouter = gin.Default()
+	}
+	c.Router = ginRouter
+	voiceGroup := c.Router.Group("/api/v1/voice")
+	{
+
+		voiceGroup.POST("", c.Handler.Generate)
+
+	}
+	return nil
+}
+
+func (c *Container) DefineGrpc() error {
+	panic("not implemented")
+}
+
+func (c *Container) InitDependency(db interface{}) error {
+
+	repo := postgresql.NewRepository(c.PostgresqlWrapper)
+	svc := service.NewService(repo)
+	c.ctrl = controller.NewController(svc)
+	c.Handler = handler.NewHttpHandler(c.ctrl)
+	return nil
+}
+
+func NewContainer() *Container {
+	ctnr := &Container{}
+	ctnr.InitVariable()
+	ctnr.DefineDatabase(nil)
+	ctnr.InitDependency(ctnr.PostgresqlWrapper)
+	router := gin.Default()
+	ctnr.SetRouter(router)
+	ctnr.DefineRoute(router)
+	return ctnr
+}

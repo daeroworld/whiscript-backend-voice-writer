@@ -14,7 +14,7 @@ func NewController(svc service.IService) *Controller {
 	}
 }
 
-func (ctrl *Controller) Generate() (string, error) {
-	uuid, err := ctrl.svc.Generate()
+func (ctrl *Controller) Generate(id string, audio []byte) (string, error) {
+	uuid, err := ctrl.svc.Generate(id, audio)
 	return uuid.String(), err
 }

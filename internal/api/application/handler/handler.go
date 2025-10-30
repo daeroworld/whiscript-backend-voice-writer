@@ -23,7 +23,7 @@ func (h *HttpHandler) Generate(c *gin.Context) {
 	if err := c.ShouldBindQuery(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	}
-	uuid, err := h.ctrl.Generate()
+	uuid, err := h.ctrl.Generate("aa", nil)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

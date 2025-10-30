@@ -17,7 +17,7 @@ func NewService(fileRepo repository.IRepository) *Service {
 	}
 }
 
-func (svc *Service) Generate() (uuid.UUID, error) {
-	entity, err := svc.fileRepo.Save(model.NewMockFile())
+func (svc *Service) Generate(id string, audio []byte) (uuid.UUID, error) {
+	entity, err := svc.fileRepo.Save(model.CreateFile(id, audio))
 	return entity.ID, err
 }

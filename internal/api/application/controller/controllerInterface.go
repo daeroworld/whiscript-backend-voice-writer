@@ -6,5 +6,5 @@ import (
 
 type IController interface {
 	api.IController
-	Generate() (string, error)
+	Generate(id string, audio []byte) (string, error)
 }

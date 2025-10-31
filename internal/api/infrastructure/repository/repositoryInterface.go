@@ -1,9 +1,5 @@
 package repository
 
-import (
-	"voice/writer/internal/model"
-)
-
-type IRepository interface {
-	Save(*model.File) (*model.File, error)
+type IRepository[T any] interface {
+	Save(e *T) (*T, error)
 }

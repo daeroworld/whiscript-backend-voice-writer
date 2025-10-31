@@ -1,7 +1,7 @@
 package postgresql
 
 import (
-	"voice/writer/internal/model"
+	"voice/writer/internal/api/infrastructure/model"
 
 	"github.com/daeroworld/shared/database"
 )
@@ -10,7 +10,7 @@ type FileRepository struct {
 	postgresql *database.PostgresqlWrapper
 }
 
-func NewRepository(postgresql *database.PostgresqlWrapper) *FileRepository {
+func NewFileRepository(postgresql *database.PostgresqlWrapper) *FileRepository {
 	return &FileRepository{
 		postgresql: postgresql,
 	}

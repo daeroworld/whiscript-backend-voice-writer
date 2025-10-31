@@ -1,11 +1,16 @@
 package service
 
 import (
+	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"voice/writer/internal/api/infrastructure/repository"
 
@@ -39,25 +44,75 @@ func (svc *Service) Slice(id string, audio []byte) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	path, err := svc.runWhisper(filePath)
+	// path, err := svc.runWhisper(filePath)
+	// if err != nil {
+	// 	return 0, err
+	// }
+	// segments, err := svc.loadWhisperJson(path)
+	// if err != nil {
+	// 	return 0, err
+	// }
+
+	log, err := svc.detectSilence(filePath)
 	if err != nil {
 		return 0, err
 	}
-	segments, err := svc.loadWhisperJson(path)
+	duration, err := svc.getAudioDuration(filePath)
 	if err != nil {
 		return 0, err
 	}
+	segments, err := svc.parseSegments(log, duration)
+	if err != nil {
+		return 0, err
+	}
+	skipped := 0
 	for index, seg := range segments {
-		out, err := svc.sliceAudio(filePath, seg)
+		if seg.IsSilence {
+			Float64ToBytes := func(f float64) []byte {
+				bits := math.Float64bits(f)
+				bytes := make([]byte, 8)
+				binary.LittleEndian.PutUint64(bytes, bits)
+				return bytes
+			}
+			svc.chunkRepo.Save(sharedModel.CreateChunk(id, Float64ToBytes(seg.End-seg.Start), index-skipped))
+			continue
+		}
+		out, err := svc.sliceAudioBasedOnFfmpeg(filePath, seg)
 		if err != nil {
 			fmt.Println("Error slicing", err)
+			skipped++
+			continue
 		}
-		svc.chunkRepo.Save(entity.CreateChunk(id, out, index))
-		fmt.Printf("Created %-15s  (%.2f → %.2f)  %s\n", out, seg.Start, seg.End, seg.Text)
-
+		svc.chunkRepo.Save(sharedModel.CreateChunk(id, out, index-skipped))
 	}
 	svc.removeSliceAudioDir(filePath)
-	return len(segments), err
+	return len(segments) - skipped, err
+}
+
+func (svc *Service) getAudioDuration(filePath string) (float64, error) {
+	cmd := exec.Command("ffprobe",
+		"-v", "quiet",
+		"-of", "csv=p=0",
+		"-show_entries", "format=duration",
+		filePath,
+	)
+
+	var out bytes.Buffer
+	cmd.Stdout = &out
+
+	if err := cmd.Run(); err != nil {
+		return 0, err
+	}
+
+	// Trim output and convert to float seconds
+	secondsStr := strings.TrimSpace(out.String())
+	seconds, err := strconv.ParseFloat(secondsStr, 64)
+	if err != nil {
+		return 0, err
+	}
+
+	// Convert seconds → milliseconds
+	return seconds, nil
 }
 
 func (svc *Service) writeTempAudio(id string, audio []byte) (string, error) {
@@ -98,6 +153,49 @@ func (svc *Service) runWhisper(filename string) (string, error) {
 	return jsonOut, err
 }
 
+func (svc *Service) detectSilence(filename string) (string, error) {
+	cmd := exec.Command("ffmpeg",
+		"-i", filename,
+		"-af", "silencedetect=noise=-30dB:d=0.3",
+		"-f", "null", "-",
+	)
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", err
+	}
+
+	return string(out), nil
+}
+
+func (svc *Service) parseSegments(log string, total float64) ([]model.FfmpegSegment, error) {
+	reStart := regexp.MustCompile(`silence_start: ([0-9.]+)`)
+	reEnd := regexp.MustCompile(`silence_end: ([0-9.]+)`)
+
+	starts := reStart.FindAllStringSubmatch(log, -1)
+	ends := reEnd.FindAllStringSubmatch(log, -1)
+
+	var segments []model.FfmpegSegment
+	prevEnd := 0.0
+
+	for i := range ends {
+		start, _ := strconv.ParseFloat(starts[i][1], 64)
+		end, _ := strconv.ParseFloat(ends[i][1], 64)
+
+		segments = append(segments, model.FfmpegSegment{
+			Index: i,
+			Start: prevEnd,
+			End:   start,
+		})
+		prevEnd = end
+	}
+	segments = append(segments, model.FfmpegSegment{
+		Start: prevEnd,
+		End:   total,
+	})
+	return segments, nil
+}
+
 func (svc *Service) loadWhisperJson(path string) ([]model.WhisperSegment, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -124,6 +222,28 @@ func (svc *Service) sliceAudio(filePath string, seg model.WhisperSegment) ([]byt
 	}
 
 	// Return file data as []byte
+	return os.ReadFile(out)
+}
+
+func (svc *Service) sliceAudioBasedOnFfmpeg(filePath string, seg model.FfmpegSegment) ([]byte, error) {
+	dir := filepath.Dir(filePath)
+	out := filepath.Join(dir, fmt.Sprintf("chunk_%03d.wav", seg.Index))
+
+	cmd := exec.Command("ffmpeg",
+		"-y",
+		"-i", filePath,
+		"-ss", fmt.Sprintf("%.3f", seg.Start),
+		"-to", fmt.Sprintf("%.3f", seg.End),
+		"-c", "copy",
+		out,
+	)
+
+	stderr, err := cmd.CombinedOutput()
+	if err != nil {
+		fmt.Printf("[FFMPEG ERROR] %s\n", string(stderr))
+		return nil, err
+	}
+
 	return os.ReadFile(out)
 }
 

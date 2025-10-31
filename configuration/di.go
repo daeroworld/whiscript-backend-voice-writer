@@ -76,8 +76,9 @@ func (c *Container) DefineGrpc() error {
 
 func (c *Container) InitDependency(db interface{}) error {
 
-	repo := postgresql.NewRepository(c.PostgresqlWrapper)
-	svc := service.NewService(repo)
+	fileRepo := postgresql.NewFileRepository(c.PostgresqlWrapper)
+	chunkRepo := postgresql.NewChunkRepository(c.PostgresqlWrapper)
+	svc := service.NewService(fileRepo, chunkRepo)
 	c.ctrl = controller.NewController(svc)
 	c.Handler = handler.NewHttpHandler(c.ctrl)
 	return nil

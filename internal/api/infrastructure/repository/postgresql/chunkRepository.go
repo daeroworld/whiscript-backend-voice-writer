@@ -1,7 +1,7 @@
 package postgresql
 
 import (
-	"voice/writer/internal/api/infrastructure/model"
+	sharedModel "github.com/daeroworld/shared/model"
 
 	"github.com/daeroworld/shared/database"
 )
@@ -16,7 +16,7 @@ func NewChunkRepository(postgresql *database.PostgresqlWrapper) *ChunkRepository
 	}
 }
 
-func (repo *ChunkRepository) Save(c *model.Chunk) (*model.Chunk, error) {
+func (repo *ChunkRepository) Save(c *sharedModel.Chunk) (*sharedModel.Chunk, error) {
 	if err := repo.postgresql.Driver.Create(c).Error; err != nil {
 		return nil, err
 	}

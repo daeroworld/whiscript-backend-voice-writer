@@ -10,17 +10,18 @@ import (
 	"voice/writer/internal/api/infrastructure/repository"
 
 	"voice/writer/internal/api/domain/model"
-	entity "voice/writer/internal/api/infrastructure/model"
+
+	sharedModel "github.com/daeroworld/shared/model"
 
 	"github.com/google/uuid"
 )
 
 type Service struct {
-	fileRepo  repository.IRepository[entity.File]
-	chunkRepo repository.IRepository[entity.Chunk]
+	fileRepo  repository.IRepository[sharedModel.File]
+	chunkRepo repository.IRepository[sharedModel.Chunk]
 }
 
-func NewService(fileRepo repository.IRepository[entity.File], chunkRepo repository.IRepository[entity.Chunk]) *Service {
+func NewService(fileRepo repository.IRepository[sharedModel.File], chunkRepo repository.IRepository[sharedModel.Chunk]) *Service {
 	return &Service{
 		fileRepo:  fileRepo,
 		chunkRepo: chunkRepo,
@@ -28,9 +29,9 @@ func NewService(fileRepo repository.IRepository[entity.File], chunkRepo reposito
 }
 
 func (svc *Service) Generate(id string, audio []byte, slices int) (uuid.UUID, error) {
-	savedEntity, err := svc.fileRepo.Save(entity.CreateFile(id, len(audio), slices))
+	savedsharedModel, err := svc.fileRepo.Save(sharedModel.CreateFile(id, len(audio), slices))
 
-	return savedEntity.ID, err
+	return savedsharedModel.ID, err
 }
 
 func (svc *Service) Slice(id string, audio []byte) (int, error) {

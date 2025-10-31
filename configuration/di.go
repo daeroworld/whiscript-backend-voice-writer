@@ -7,9 +7,10 @@ import (
 	"voice/writer/internal/api/application/handler"
 	"voice/writer/internal/api/domain/service"
 	"voice/writer/internal/api/infrastructure/repository/postgresql"
-	"voice/writer/internal/api/infrastructure/model"
+	
 
 	"github.com/daeroworld/shared/database"
+	sharedModel "github.com/daeroworld/shared/model"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -47,7 +48,7 @@ func (c *Container) SetRouter(router any) {
 func (c *Container) DefineDatabase(databaseWrappers ...any) error {
 	c.PostgresqlWrapper = database.ConnectPostgresqlDatabase(c.Variable.Database)
 	//ctnrMysqlWrapper := databaseWrappers[0].(*database.MysqlWrapper)
-	err := c.PostgresqlWrapper.Driver.AutoMigrate(&model.File{}, &model.Chunk{})
+	err := c.PostgresqlWrapper.Driver.AutoMigrate(&sharedModel.File{}, &sharedModel.Chunk{})
 	if err != nil {
 		return err
 	}

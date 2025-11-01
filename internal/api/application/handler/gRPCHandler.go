@@ -28,16 +28,12 @@ func (h *GRPCHandler) Submit(stream pb.VoiceWriter_SubmitServer) error {
 			_, genErr := h.ctrl.Generate(jobID, audioBytes)
 			if genErr != nil {
 				return stream.SendAndClose(&pb.VoiceSubmitResponse{
-					Id:     jobID,
-					Status: "failed",
-					Error:  genErr.Error(),
+					Id: jobID,
 				})
 			}
 
 			return stream.SendAndClose(&pb.VoiceSubmitResponse{
-				Id:     jobID,
-				Status: "success",
-				Error:  "",
+				Id: jobID,
 			})
 		}
 		if err != nil {

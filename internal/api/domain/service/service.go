@@ -177,22 +177,36 @@ func (svc *Service) parseSegments(log string, total float64) ([]model.FfmpegSegm
 
 	var segments []model.FfmpegSegment
 	prevEnd := 0.0
-
+	idx := 0
 	for i := range ends {
 		start, _ := strconv.ParseFloat(starts[i][1], 64)
 		end, _ := strconv.ParseFloat(ends[i][1], 64)
-
+		if start > prevEnd {
+			segments = append(segments, model.FfmpegSegment{
+				Index:     idx,
+				Start:     prevEnd,
+				End:       start,
+				IsSilence: false,
+			})
+			idx++
+		}
 		segments = append(segments, model.FfmpegSegment{
-			Index: i,
-			Start: prevEnd,
-			End:   start,
+			Index:     idx,
+			Start:     start,
+			End:       end,
+			IsSilence: true,
 		})
+		idx++
 		prevEnd = end
 	}
-	segments = append(segments, model.FfmpegSegment{
-		Start: prevEnd,
-		End:   total,
-	})
+	if prevEnd < total {
+		segments = append(segments, model.FfmpegSegment{
+			Index:     idx,
+			Start:     prevEnd,
+			End:       total,
+			IsSilence: false,
+		})
+	}
 	return segments, nil
 }
 

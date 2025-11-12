@@ -12,9 +12,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"voice/writer/internal/api/infrastructure/repository"
-
 	"voice/writer/internal/api/domain/model"
+	"voice/writer/internal/api/infrastructure/repository"
+	"voice/writer/internal/api/infrastructure/repository/postgresql"
 
 	sharedModel "github.com/daeroworld/shared/model"
 
@@ -22,25 +22,25 @@ import (
 )
 
 type Service struct {
-	fileRepo  repository.IRepository[sharedModel.File]
+	fileRepo  *postgresql.FileRepository
 	chunkRepo repository.IRepository[sharedModel.Chunk]
 }
 
-func NewService(fileRepo repository.IRepository[sharedModel.File], chunkRepo repository.IRepository[sharedModel.Chunk]) *Service {
+func NewService(fileRepo *postgresql.FileRepository, chunkRepo repository.IRepository[sharedModel.Chunk]) *Service {
 	return &Service{
 		fileRepo:  fileRepo,
 		chunkRepo: chunkRepo,
 	}
 }
 
-func (svc *Service) Generate(id string, audio []byte, slices int) (uuid.UUID, error) {
-	savedsharedModel, err := svc.fileRepo.Save(sharedModel.CreateFile(id, len(audio), slices))
+func (svc *Service) Generate(filename string, audio []byte) (uuid.UUID, error) {
+	savedsharedModel, err := svc.fileRepo.Upsert(sharedModel.CreateFile(filename, len(audio), 0))
 
 	return savedsharedModel.ID, err
 }
 
-func (svc *Service) Slice(id string, audio []byte) (int, error) {
-	filePath, err := svc.writeTempAudio(id, audio)
+func (svc *Service) Slice(filename string, audio []byte) (int, error) {
+	filePath, err := svc.writeTempAudio(filename, audio)
 	if err != nil {
 		return 0, err
 	}
@@ -74,7 +74,7 @@ func (svc *Service) Slice(id string, audio []byte) (int, error) {
 				binary.LittleEndian.PutUint64(bytes, bits)
 				return bytes
 			}
-			svc.chunkRepo.Save(sharedModel.CreateChunk(id, Float64ToBytes(seg.End-seg.Start), index-skipped))
+			svc.chunkRepo.Upsert(sharedModel.CreateChunk(filename, Float64ToBytes(seg.End-seg.Start), index-skipped))
 			continue
 		}
 		out, err := svc.sliceAudioBasedOnFfmpeg(filePath, seg)
@@ -83,7 +83,7 @@ func (svc *Service) Slice(id string, audio []byte) (int, error) {
 			skipped++
 			continue
 		}
-		svc.chunkRepo.Save(sharedModel.CreateChunk(id, out, index-skipped))
+		svc.chunkRepo.Upsert(sharedModel.CreateChunk(filename, out, index-skipped))
 	}
 	svc.removeSliceAudioDir(filePath)
 	return len(segments) - skipped, err

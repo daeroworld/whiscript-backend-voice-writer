@@ -269,3 +269,9 @@ func (svc *Service) removeSliceAudioDir(filePath string) error {
 	}
 	return nil
 }
+
+func (svc *Service) CompleteChunking(id uuid.UUID, count int) error {
+	svc.fileRepo.UpdateCount(id, count)
+	svc.fileRepo.UpdateStatus(id, sharedModel.COMPLETED)
+	return nil
+}

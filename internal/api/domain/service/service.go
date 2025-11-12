@@ -33,7 +33,7 @@ func NewService(fileRepo *postgresql.FileRepository, chunkRepo repository.IRepos
 	}
 }
 
-func (svc *Service) Generate(filename string, audio []byte) (uuid.UUID, error) {
+func (svc *Service) Init(filename string, audio []byte) (uuid.UUID, error) {
 	savedsharedModel, err := svc.fileRepo.Upsert(sharedModel.CreateFile(filename, len(audio), 0))
 
 	return savedsharedModel.ID, err

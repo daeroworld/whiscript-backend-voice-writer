@@ -14,14 +14,15 @@ func NewController(svc service.IService) *Controller {
 	}
 }
 
-func (ctrl *Controller) Generate(id string, audio []byte) (string, error) {
-	slices, err := ctrl.svc.Slice(id, audio)
+func (ctrl *Controller) Generate(filename string, audio []byte) (string, error) {
+	uuid, err := ctrl.svc.Init(filename, audio)
 	if err != nil {
 		return "", err
 	}
-	uuid, err := ctrl.svc.Generate(id, audio, slices)
+	slices, err := ctrl.svc.Slice(filename, audio)
 	if err != nil {
 		return "", err
 	}
+	ctrl.svc.CompleteChunking(uuid, slices)
 	return uuid.String(), err
 }

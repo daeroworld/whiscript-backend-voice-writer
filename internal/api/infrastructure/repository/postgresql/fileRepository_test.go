@@ -41,7 +41,7 @@ func measure(t *testing.T, name string, fn func()) {
 
 func createTestFile() *sharedModel.File {
 	return &sharedModel.File{
-		ID:       uuid.New(),
+		Id:       uuid.New(),
 		Filename: "TEST",
 		Status:   int(sharedModel.PROCESSING),
 
@@ -60,7 +60,7 @@ func TestCreateNewFile(t *testing.T) {
 			assert.NotNil(t, result)
 
 			var found sharedModel.File
-			err = db.Driver.First(&found, "id = ?", file.ID).Error
+			err = db.Driver.First(&found, "id = ?", file.Id).Error
 			require.NoError(t, err)
 		})
 
@@ -76,7 +76,7 @@ func TestCreateNewFile(t *testing.T) {
 			assert.NotNil(t, result)
 
 			var found sharedModel.File
-			err = db.Driver.First(&found, "id = ?", file.ID).Error
+			err = db.Driver.First(&found, "id = ?", file.Id).Error
 			require.NoError(t, err)
 		})
 
@@ -92,7 +92,7 @@ func TestCreateNewFile(t *testing.T) {
 			assert.NotNil(t, result)
 
 			var found sharedModel.File
-			err = db.Driver.First(&found, "id = ?", file.ID).Error
+			err = db.Driver.First(&found, "id = ?", file.Id).Error
 			require.NoError(t, err)
 		})
 
@@ -106,13 +106,13 @@ func TestCreateNewFile(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.NotNil(t, result)
-			assert.Equal(t, file.ID, result.ID)
+			assert.Equal(t, file.Id, result.Id)
 
 			// Verify it's in the database
 			var found sharedModel.File
-			err = db.Driver.First(&found, "id = ?", file.ID).Error
+			err = db.Driver.First(&found, "id = ?", file.Id).Error
 			require.NoError(t, err)
-			assert.Equal(t, file.ID, found.ID)
+			assert.Equal(t, file.Id, found.Id)
 		})
 
 	})
@@ -130,7 +130,7 @@ func TestDuplicateFile(t *testing.T) {
 			assert.NotNil(t, result)
 
 			var found sharedModel.File
-			err = db.Driver.First(&found, "id = ?", file.ID).Error
+			err = db.Driver.First(&found, "id = ?", file.Id).Error
 			require.NoError(t, err)
 		})
 
@@ -185,13 +185,13 @@ func TestCreate(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.NotNil(t, result)
-		assert.Equal(t, file.ID, result.ID)
+		assert.Equal(t, file.Id, result.Id)
 
 		// Verify it's in the database
 		var found sharedModel.File
-		err = db.Driver.First(&found, "id = ?", file.ID).Error
+		err = db.Driver.First(&found, "id = ?", file.Id).Error
 		require.NoError(t, err)
-		assert.Equal(t, file.ID, found.ID)
+		assert.Equal(t, file.Id, found.Id)
 	})
 
 	t.Run("fails to create duplicate file", func(t *testing.T) {
@@ -216,7 +216,7 @@ func TestSave(t *testing.T) {
 		assert.NotNil(t, result)
 
 		var found sharedModel.File
-		err = db.Driver.First(&found, "id = ?", file.ID).Error
+		err = db.Driver.First(&found, "id = ?", file.Id).Error
 		require.NoError(t, err)
 	})
 
@@ -237,7 +237,7 @@ func TestSave(t *testing.T) {
 
 		// Verify in database
 		var found sharedModel.File
-		err = db.Driver.First(&found, "id = ?", file.ID).Error
+		err = db.Driver.First(&found, "id = ?", file.Id).Error
 		require.NoError(t, err)
 		assert.Equal(t, 10, found.TotalChunks)
 		assert.Equal(t, int(sharedModel.COMPLETED), found.Status)
@@ -255,7 +255,7 @@ func TestUpsert(t *testing.T) {
 		assert.NotNil(t, result)
 
 		var found sharedModel.File
-		err = db.Driver.First(&found, "id = ?", file.ID).Error
+		err = db.Driver.First(&found, "id = ?", file.Id).Error
 		require.NoError(t, err)
 	})
 
@@ -265,9 +265,9 @@ func TestUpsert(t *testing.T) {
 		_, err := repo.Create(file)
 		require.NoError(t, err)
 
-		// Create a new file object with same ID but different values
+		// Create a new file object with same Id but different values
 		updatedFile := &sharedModel.File{
-			ID:          file.ID,
+			Id:          file.Id,
 			Status:      int(sharedModel.COMPLETED),
 			TotalChunks: 20,
 		}
@@ -280,7 +280,7 @@ func TestUpsert(t *testing.T) {
 
 		// Verify in database
 		var found sharedModel.File
-		err = db.Driver.First(&found, "id = ?", file.ID).Error
+		err = db.Driver.First(&found, "id = ?", file.Id).Error
 		require.NoError(t, err)
 		assert.Equal(t, int(sharedModel.COMPLETED), found.Status)
 		assert.Equal(t, 20, found.TotalChunks)

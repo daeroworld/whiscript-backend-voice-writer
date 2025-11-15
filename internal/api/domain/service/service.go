@@ -220,7 +220,7 @@ func (svc *Service) loadWhisperJson(path string) ([]model.WhisperSegment, error)
 
 func (svc *Service) sliceAudio(filePath string, seg model.WhisperSegment) ([]byte, error) {
 	dir := filepath.Dir(filePath)
-	out := filepath.Join(dir, fmt.Sprintf("chunk_%03d.wav", seg.ID))
+	out := filepath.Join(dir, fmt.Sprintf("chunk_%03d.wav", seg.Id))
 	cmd := exec.Command("ffmpeg",
 		"-y",
 		"-i", filePath,

@@ -24,5 +24,5 @@ func (ctrl *Controller) Generate(filename string, audio []byte) (string, error) 
 		return "", err
 	}
 	ctrl.svc.CompleteChunking(file, slices)
-	return file.ID.String(), err
+	return file.Id.String(), err
 }

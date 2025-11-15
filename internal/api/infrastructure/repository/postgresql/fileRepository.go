@@ -35,6 +35,14 @@ func (repo *FileRepository) Upsert(f *sharedModel.File) (*sharedModel.File, erro
 	return f, nil
 }
 
+func (repo *FileRepository) UpdateStatusAndCount(id uuid.UUID, status sharedModel.FileStatus, count int) error {
+	return repo.postgresql.Driver.
+		Model(&sharedModel.File{}).
+		Where("id = ?", id).
+		Update("status", int(status)).
+		Update("count", count).Error
+}
+
 func (repo *FileRepository) UpdateStatus(id uuid.UUID, status sharedModel.FileStatus) error {
 	return repo.postgresql.Driver.
 		Model(&sharedModel.File{}).

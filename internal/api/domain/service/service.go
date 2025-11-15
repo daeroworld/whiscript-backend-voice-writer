@@ -17,8 +17,6 @@ import (
 	"voice/writer/internal/api/infrastructure/repository/postgresql"
 
 	sharedModel "github.com/daeroworld/shared/model"
-
-	"github.com/google/uuid"
 )
 
 type Service struct {
@@ -33,10 +31,10 @@ func NewService(fileRepo *postgresql.FileRepository, chunkRepo repository.IRepos
 	}
 }
 
-func (svc *Service) Init(filename string, audio []byte) (uuid.UUID, error) {
-	savedsharedModel, err := svc.fileRepo.Upsert(sharedModel.CreateFile(filename, len(audio), 0))
+func (svc *Service) Init(filename string, audio []byte) (*sharedModel.File, error) {
+	savedsharedModel, err := svc.fileRepo.Create(sharedModel.CreateFile(filename, len(audio), 0))
 
-	return savedsharedModel.ID, err
+	return savedsharedModel, err
 }
 
 func (svc *Service) Slice(filename string, audio []byte) (int, error) {
@@ -270,7 +268,9 @@ func (svc *Service) removeSliceAudioDir(filePath string) error {
 	return nil
 }
 
-func (svc *Service) CompleteChunking(id uuid.UUID, count int) error {
-	svc.fileRepo.UpdateStatusAndCount(id, sharedModel.COMPLETED, count)
+func (svc *Service) CompleteChunking(file *sharedModel.File, count int) error {
+	file.Status = int(sharedModel.COMPLETED)
+	file.TotalChunks = count
+	svc.fileRepo.Upsert(file)
 	return nil
 }

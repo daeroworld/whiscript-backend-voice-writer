@@ -15,7 +15,7 @@ func NewController(svc service.IService) *Controller {
 }
 
 func (ctrl *Controller) Generate(filename string, audio []byte) (string, error) {
-	uuid, err := ctrl.svc.Init(filename, audio)
+	file, err := ctrl.svc.Init(filename, audio)
 	if err != nil {
 		return "", err
 	}
@@ -23,6 +23,6 @@ func (ctrl *Controller) Generate(filename string, audio []byte) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	ctrl.svc.CompleteChunking(uuid, slices)
-	return uuid.String(), err
+	ctrl.svc.CompleteChunking(file, slices)
+	return file.ID.String(), err
 }

@@ -2,7 +2,6 @@ package postgresql
 
 import (
 	sharedModel "github.com/daeroworld/shared/model"
-	"github.com/google/uuid"
 	"gorm.io/gorm/clause"
 
 	"github.com/daeroworld/shared/database"
@@ -33,26 +32,4 @@ func (repo *FileRepository) Upsert(f *sharedModel.File) (*sharedModel.File, erro
 		return nil, err
 	}
 	return f, nil
-}
-
-func (repo *FileRepository) UpdateStatusAndCount(id uuid.UUID, status sharedModel.FileStatus, count int) error {
-	return repo.postgresql.Driver.
-		Model(&sharedModel.File{}).
-		Where("id = ?", id).
-		Update("status", int(status)).
-		Update("count", count).Error
-}
-
-func (repo *FileRepository) UpdateStatus(id uuid.UUID, status sharedModel.FileStatus) error {
-	return repo.postgresql.Driver.
-		Model(&sharedModel.File{}).
-		Where("id = ?", id).
-		Update("status", int(status)).Error
-}
-
-func (repo *FileRepository) UpdateCount(id uuid.UUID, count int) error {
-	return repo.postgresql.Driver.
-		Model(&sharedModel.File{}).
-		Where("id = ?", id).
-		Update("count", count).Error
 }

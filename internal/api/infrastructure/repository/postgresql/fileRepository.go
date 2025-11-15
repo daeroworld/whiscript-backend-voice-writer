@@ -25,13 +25,6 @@ func (repo *FileRepository) Create(f *sharedModel.File) (*sharedModel.File, erro
 	return f, nil
 }
 
-func (repo *FileRepository) Save(f *sharedModel.File) (*sharedModel.File, error) {
-	if err := repo.postgresql.Driver.Save(f).Error; err != nil {
-		return nil, err
-	}
-	return f, nil
-}
-
 func (repo *FileRepository) Upsert(f *sharedModel.File) (*sharedModel.File, error) {
 	if err := repo.postgresql.Driver.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},

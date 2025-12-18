@@ -2,15 +2,17 @@ package configuration
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"voice/writer/internal/api/application/controller"
 	"voice/writer/internal/api/application/handler"
 	"voice/writer/internal/api/domain/service"
 	"voice/writer/internal/api/infrastructure/repository/postgresql"
-	
 
 	"github.com/daeroworld/shared/database"
 	sharedModel "github.com/daeroworld/shared/model"
+	pb "github.com/daeroworld/shared/proto/voice"
+	"google.golang.org/grpc"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -21,6 +23,7 @@ type Container struct {
 	Variable          *Variable
 	PostgresqlWrapper *database.PostgresqlWrapper
 	Handler           handler.IHandler
+	GRPCHandler       *handler.GRPCHandler
 	ctrl              controller.IController
 }
 
@@ -72,7 +75,15 @@ func (c *Container) DefineRoute(router interface{}) error {
 }
 
 func (c *Container) DefineGrpc() error {
-	panic("not implemented")
+	lis, err := net.Listen("tcp", fmt.Sprintf("%s:%d", c.Variable.Api.Ip, c.Variable.Api.Port))
+	if err != nil {
+		return fmt.Errorf("failed to listen : %d, %w", c.Variable.Api.Port, err)
+	}
+	server := grpc.NewServer()
+
+	pb.RegisterVoiceWriterServer(server, c.GRPCHandler)
+	fmt.Printf("gRPC server listening on %s:%d\n", c.Variable.Api.Ip, c.Variable.Api.Port)
+	return server.Serve(lis)
 }
 
 func (c *Container) InitDependency(db interface{}) error {
@@ -81,7 +92,7 @@ func (c *Container) InitDependency(db interface{}) error {
 	chunkRepo := postgresql.NewChunkRepository(c.PostgresqlWrapper)
 	svc := service.NewService(fileRepo, chunkRepo)
 	c.ctrl = controller.NewController(svc)
-	c.Handler = handler.NewHttpHandler(c.ctrl)
+	c.GRPCHandler = handler.NewGRPCHandler(c.ctrl)
 	return nil
 }
 
@@ -90,8 +101,6 @@ func NewContainer() *Container {
 	ctnr.InitVariable()
 	ctnr.DefineDatabase(nil)
 	ctnr.InitDependency(ctnr.PostgresqlWrapper)
-	router := gin.Default()
-	ctnr.SetRouter(router)
-	ctnr.DefineRoute(router)
+
 	return ctnr
 }

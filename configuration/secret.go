@@ -9,6 +9,7 @@ type Variable struct {
 }
 
 func NewVariable() *Variable {
+	sharedVariable := configuration.NewVariable()
 	return &Variable{
 		Database: &configuration.Database{
 			Uri:      "127.0.0.1",
@@ -16,11 +17,11 @@ func NewVariable() *Variable {
 			Password: "root",
 		},
 		Api: &configuration.Api{
-			Port: 25011,
+			Port: sharedVariable.VoiceWriterApi.Port,
 		},
 		Frontend: &configuration.Api{
 			Ip:   "localhost",
-			Port: 25001,
+			Port: sharedVariable.Frontend.Port,
 		},
 	}
 }

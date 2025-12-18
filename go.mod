@@ -2,7 +2,6 @@ module voice/writer
 
 go 1.24.0
 
-replace github.com/daeroworld/shared => ../../shared
 
 require (
 	github.com/daeroworld/shared v0.1.8

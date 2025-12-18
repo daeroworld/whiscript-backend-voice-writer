@@ -12,7 +12,8 @@ func NewVariable() *Variable {
 	sharedVariable := configuration.NewVariable()
 	return &Variable{
 		Database: &configuration.Database{
-			Uri:      "127.0.0.1",
+			Uri:      "{DATABASE_IP}",
+			Port:     "{DATABASE_PORT}",
 			Username: "root",
 			Password: "root",
 		},

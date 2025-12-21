@@ -1,0 +1,229 @@
+pipeline {
+    agent {
+        label 'whiscript-voiceWriter'
+    }
+
+    parameters {
+        string(name: 'USERNAME', defaultValue: '')
+        string(name: 'TOKEN', defaultValue: '')
+        string(name: 'REPOSITORY', defaultValue: 'daeroworld/whiscript-backend-voice-writer')
+        string(name: 'SHARED_REPOSITORY', defaultValue: 'daeroworld/shared')
+        string(name: 'BRANCH', defaultValue: 'pro')
+        string(name: 'TARGET_DIR', defaultValue: 'voiceWriter')
+        string(name: 'APP_NAME', defaultValue: 'whiscript')
+        string(name: 'SERVICE_NAME', defaultValue: 'voiceWriter')
+        string(name: 'SERVICE_IP', defaultValue: '')
+        string(name: 'SERVICE_PORT', defaultValue: '25011')
+        string(name: 'DATABASE_IP', defaultValue: '')
+        string(name: 'DATABASE_PORT', defaultValue: '12345')
+        
+        string(name: 'VOICE_BUS_IP', defaultValue: '')
+        string(name: 'VOICE_BUS_HTTP_PORT', defaultValue: '25110')
+    }
+
+    environment {
+        DEPLOY_DIR = "${env.WORKSPACE}"
+    }
+
+    stages {
+
+        stage('Prepare Workspace') {
+            steps {
+                sh '''
+                    set -e
+                    sudo apt-get update
+                    sudo apt-get install -y ffmpeg
+                    ffmpeg -version
+                    
+                '''
+            }
+        }
+
+        stage('Bring Repository') {
+            steps {
+                    sh '''
+                        set -e
+                        USERNAME="$USERNAME"
+                        REPOSITORY="$REPOSITORY"
+                        BRANCH="$BRANCH"
+                        TARGET_DIR="$TARGET_DIR"
+                        REPO_URL="https://${USERNAME}:${TOKEN}@github.com/${REPOSITORY}"
+                        TARGET_PATH="$SERVICE_NAME"
+
+                        if [ -d "$TARGET_DIR/.git" ]; then
+                          echo "Repository already cloned. Pulling latest changes from $BRANCH..."
+                          cd "$TARGET_DIR"
+                          git checkout "$BRANCH"
+                          git pull origin "$BRANCH"
+                        else
+                          echo "Cloning repository and checking out $BRANCH branch..."
+                          cd "$TARGET_DIR/.."
+                          git clone --branch "$BRANCH" "$REPO_URL" "$TARGET_DIR"
+                        fi
+                    '''
+                }
+        }
+        stage('Bring Shared Repository') {
+            steps {
+                    sh '''
+                        set -e
+                        USERNAME="$USERNAME"
+                        REPOSITORY="$SHARED_REPOSITORY"
+                        APP_NAME="$APP_NAME"
+                        SCRIPT_DIR="$WORKSPACE/../shared"
+                        REPO_URL="https://${USERNAME}:${TOKEN}@github.com/${REPOSITORY}"
+
+                        DEPLOY_DIR="$SCRIPT_DIR"
+                        LIVE_LINK="$DEPLOY_DIR"
+                        TARGET_DIR="shared"
+                        if [ -d "$TARGET_DIR/.git" ]; then
+                        echo "Repository already cloned. Pulling latest changes from $APP_NAME..."
+                        cd "$TARGET_DIR"
+                        git checkout "$APP_NAME"
+                        git pull origin "$APP_NAME"
+                        else
+                        echo "Cloning repository and checking out $APP_NAME branch..."
+                        cd "$TARGET_DIR/.."
+                        git clone --branch "$APP_NAME" "$REPO_URL" "$TARGET_DIR"
+                        fi
+                    '''
+                }
+        }
+        stage('Replace Variables' ) {
+            steps {
+                    sh '''
+                        SCRIPT_DIR="$WORKSPACE/$SERVICE_NAME"
+                        sed -i "s|{DATABASE_IP}|${DATABASE_IP}|g" "$SCRIPT_DIR/configuration/secret.go"
+                        sed -i "s|{DATABASE_PORT}|${DATABASE_PORT}|g" "$SCRIPT_DIR/configuration/secret.go"
+                    '''
+            }
+        }
+        stage('Build Binary') {
+            steps {
+                    sh '''
+                        set -e
+                        APP_NAME="$APP_NAME"
+                        SERVICE_NAME="$SERVICE_NAME"
+                        cd $WORKSPACE/$SERVICE_NAME
+                        CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+                        CURRENT_COMMIT=$(git rev-parse --short HEAD)
+                        
+                        SCRIPT_DIR="$WORKSPACE"
+                        DEPLOY_DIR="$SCRIPT_DIR"
+                        LINK_PATH="/usr/local/bin"
+                        LIVE_LINK="${LINK_PATH}/${SERVICE_NAME}"
+                        MAIN_PATH="cmd"
+                        
+                        if [ -L "$LIVE_LINK" ]; then
+                            CURRENT=$(readlink "$LIVE_LINK")
+                            case "$CURRENT" in
+                                *green*)
+                                    NEW_SLOT="red"
+                                    ;;
+                                *)
+                                    NEW_SLOT="green"
+                                    ;;
+                            esac
+                        else
+                            NEW_SLOT="green"
+                        fi
+                        
+                        if ! command -v go >/dev/null 2>&1; then
+                          echo "Installing Go..."
+                          GO_VERSION="1.24.0"
+                          curl -fsSL https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz -o /tmp/go.tar.gz
+                          sudo rm -rf /usr/local/go
+                          sudo tar -C /usr/local -xzf /tmp/go.tar.gz
+                          export PATH=$PATH:/usr/local/go/bin
+                        fi
+                        
+                        
+                        TARGET_BINARY="$SERVICE_NAME-$NEW_SLOT-$CURRENT_BRANCH-$CURRENT_COMMIT"
+                        
+                        echo "Switching deployment to $NEW_SLOT"
+                        echo "Building binary"
+                        export PATH=$PATH:$HOME/.local/bin
+                        
+                        cd $MAIN_PATH && go mod tidy && go build -o $TARGET_BINARY main.go
+                        
+                        echo "Compile completed"
+                        
+                        echo "Creating symbolic link in $LINK_PATH"
+                        sudo mkdir -p "$LINK_PATH"
+                        sudo ln -sfn "$SCRIPT_DIR/$SERVICE_NAME/$MAIN_PATH/$TARGET_BINARY" "$LINK_PATH/$SERVICE_NAME"
+                        echo "Created symbolic link: $LINK_PATH -> $TARGET_BINARY"
+                    '''
+                }
+        }
+        stage('Daemonize') {
+            steps {
+        sh '''
+        set -e
+
+        SERVICE_NAME="$SERVICE_NAME"
+        SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
+
+        echo "Creating systemd service: $SERVICE_FILE"
+
+        sudo tee "$SERVICE_FILE" > /dev/null <<'EOF'
+[Unit]
+Description=voiceWriter
+After=network.target
+
+[Service]
+User=ubuntu
+Group=ubuntu
+ExecStart=/usr/local/bin/voiceWriter
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+        sudo chmod 644 "$SERVICE_FILE"
+
+        sudo systemctl daemon-reload
+        sudo systemctl enable "${SERVICE_NAME}.service"
+        sudo systemctl restart "${SERVICE_NAME}.service"
+
+        sudo systemctl status "${SERVICE_NAME}.service" --no-pager
+        '''
+            }
+        }
+        stage ('run Daemon') {
+            steps {
+                    sh '''
+                    SERVICE_NAME="$SERVICE_NAME"
+
+                    sudo systemctl enable $SERVICE_NAME.service
+                    sudo systemctl restart $SERVICE_NAME.service
+
+                    systemctl is-active --quiet "$SERVICE_NAME.service"
+                    if [ $? -eq 0 ]; then
+                        echo "Service $SERVICE_NAME is active after monitoring."
+                    else
+                        echo "Service $SERVICE_NAME failed to become active after monitoring."
+                        exit 1
+                    fi
+                    '''
+            }
+        }
+        stage('Register voiceReadfer') {
+            steps {
+                build job: 'voiceBus_register',
+                    parameters: [
+                        string(name: 'IP', value: env.SERVICE_IP),
+                        string(name: 'PORT', value: env.SERVICE_PORT),
+                        string(name: 'VOICE_BUS_HTTP_PORT', value: env.VOICE_BUS_HTTP_PORT)
+                    ]
+            
+
+            
+    
+            }
+        }
+
+        
+    }
+}

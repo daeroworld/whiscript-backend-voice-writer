@@ -2,15 +2,18 @@ package controller
 
 import (
 	"voice/writer/internal/api/domain/service"
+	awsService "voice/writer/internal/api/domain/service/aws"
 )
 
 type Controller struct {
-	svc service.IService
+	svc    service.IService
+	awsSvc awsService.IService
 }
 
-func NewController(svc service.IService) *Controller {
+func NewController(svc service.IService, awsSvc awsService.IService) *Controller {
 	return &Controller{
-		svc: svc,
+		svc:    svc,
+		awsSvc: awsSvc,
 	}
 }
 
@@ -25,4 +28,9 @@ func (ctrl *Controller) Generate(filename string, audio []byte) (string, error) 
 	}
 	ctrl.svc.CompleteChunking(file, slices)
 	return file.Id.String(), err
+}
+
+func (ctrl *Controller) GetPesign(objectKey string) (string, error) {
+	res, err := ctrl.awsSvc.CreatePresignPostUrl(objectKey)
+	return res.UploadUrl, err
 }

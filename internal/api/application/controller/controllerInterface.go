@@ -7,4 +7,5 @@ import (
 type IController interface {
 	api.IController
 	Generate(id string, audio []byte) (string, error)
+	GetPesign(objectKey string) (string, error)
 }

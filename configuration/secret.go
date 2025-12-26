@@ -2,10 +2,17 @@ package configuration
 
 import "github.com/daeroworld/shared/configuration"
 
+type AwsConfig struct {
+	AccessKey       string
+	SecretAccessKey string
+	BucketName      string
+}
+
 type Variable struct {
-	Database *configuration.Database
-	Api      *configuration.Api
-	Frontend *configuration.Api
+	Database  *configuration.Database
+	Api       *configuration.Api
+	Frontend  *configuration.Api
+	AwsConfig *AwsConfig
 }
 
 func NewVariable() *Variable {
@@ -20,9 +27,10 @@ func NewVariable() *Variable {
 		Api: &configuration.Api{
 			Port: sharedVariable.VoiceWriterApi.Port,
 		},
-		Frontend: &configuration.Api{
-			Ip:   "localhost",
-			Port: sharedVariable.Frontend.Port,
+		AwsConfig: &AwsConfig{
+			AccessKey:       "{AWS_ACCESS_KEY}",
+			SecretAccessKey: "{AWS_SECRET_ACCESS_KEY}",
+			BucketName:      "{BUCKET_NAME}",
 		},
 	}
 }

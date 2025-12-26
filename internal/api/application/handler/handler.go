@@ -30,3 +30,7 @@ func (h *HttpHandler) Generate(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"uuid": uuid})
 }
+
+func (h *HttpHandler) GetPresign(c *gin.Context) {
+	panic("not implemented")
+}

@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+	"fmt"
 	"io"
 	"voice/writer/internal/api/application/controller"
 
@@ -46,4 +48,12 @@ func (h *GRPCHandler) Submit(stream pb.VoiceWriter_SubmitServer) error {
 		}
 		audioBytes = append(audioBytes, req.GetAudio()...)
 	}
+}
+
+func (h *GRPCHandler) Presign(ctx context.Context, req *pb.PresignRequest) (*pb.PresignResponse, error) {
+	url, err := h.ctrl.GetPesign(req.ObjectKey)
+	fmt.Println(url)
+	return &pb.PresignResponse{
+		Url: url,
+	}, err
 }

@@ -1,14 +1,19 @@
 package configuration
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/http"
 	"voice/writer/internal/api/application/controller"
 	"voice/writer/internal/api/application/handler"
 	"voice/writer/internal/api/domain/service"
+	"voice/writer/internal/api/domain/service/aws"
 	"voice/writer/internal/api/infrastructure/repository/postgresql"
+	"voice/writer/internal/api/infrastructure/s3"
 
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/daeroworld/shared/database"
 	sharedModel "github.com/daeroworld/shared/model"
 	pb "github.com/daeroworld/shared/proto/voice"
@@ -90,8 +95,25 @@ func (c *Container) InitDependency(db interface{}) error {
 
 	fileRepo := postgresql.NewFileRepository(c.PostgresqlWrapper)
 	chunkRepo := postgresql.NewChunkRepository(c.PostgresqlWrapper)
+
+	cfg, _ := config.LoadDefaultConfig(
+		context.TODO(),
+		config.WithRegion("ap-northeast-2"),
+		config.WithCredentialsProvider(
+			credentials.NewStaticCredentialsProvider(
+				c.Variable.AwsConfig.AccessKey,
+				c.Variable.AwsConfig.SecretAccessKey,
+				"",
+			),
+		),
+	)
+
+	presigner := s3.NewPresigner(cfg, c.Variable.AwsConfig.BucketName)
+	s3 := s3.NewS3(c.Variable.AwsConfig.BucketName)
+
 	svc := service.NewService(fileRepo, chunkRepo)
-	c.ctrl = controller.NewController(svc)
+	awsSvc := aws.NewAwsService(presigner, s3)
+	c.ctrl = controller.NewController(svc, awsSvc)
 	c.GRPCHandler = handler.NewGRPCHandler(c.ctrl)
 	return nil
 }

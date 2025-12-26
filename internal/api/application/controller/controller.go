@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"voice/writer/internal/api/application/model"
 	"voice/writer/internal/api/domain/service"
 	awsService "voice/writer/internal/api/domain/service/aws"
 )
@@ -30,7 +31,10 @@ func (ctrl *Controller) Generate(filename string, audio []byte) (string, error) 
 	return file.Id.String(), err
 }
 
-func (ctrl *Controller) GetPesign(objectKey string) (string, error) {
-	res, err := ctrl.awsSvc.CreatePresignPostUrl(objectKey)
-	return res.UploadUrl, err
+func (ctrl *Controller) GetPesign() (*model.Presign, error) {
+	res, err := ctrl.awsSvc.CreatePresignPostUrl()
+	return &model.Presign{
+		Url:       res.UploadUrl,
+		ObjectKey: res.ObjectKey,
+	}, err
 }

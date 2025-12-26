@@ -7,6 +7,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/google/uuid"
 )
 
 type Presigner struct {
@@ -24,16 +25,16 @@ func NewPresigner(cfg aws.Config, bucket string) *Presigner {
 }
 
 func (p *Presigner) PresignPut(
-	objectKey string,
 	contentType string,
 	expire time.Duration,
 ) (*model.PresignResult, error) {
 	ctx := context.Background()
+	key := uuid.NewString()
 	req, err := p.client.PresignPutObject(
 		ctx,
 		&s3.PutObjectInput{
 			Bucket:      aws.String(p.bucket),
-			Key:         aws.String(objectKey),
+			Key:         aws.String(key),
 			ContentType: aws.String(contentType),
 		},
 		s3.WithPresignExpires(expire),
@@ -44,6 +45,6 @@ func (p *Presigner) PresignPut(
 
 	return &model.PresignResult{
 		UploadUrl: req.URL,
-		ObjectKey: objectKey,
+		ObjectKey: key,
 	}, nil
 }

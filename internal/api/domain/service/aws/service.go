@@ -8,11 +8,13 @@ import (
 
 type AwsService struct {
 	presigner *s3.Presigner
+	s3        *s3.S3
 }
 
-func NewAwsService(presigner *s3.Presigner) *AwsService {
+func NewAwsService(presigner *s3.Presigner, s3 *s3.S3) *AwsService {
 	return &AwsService{
 		presigner: presigner,
+		s3:        s3,
 	}
 }
 

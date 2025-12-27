@@ -21,3 +21,11 @@ func NewAwsService(presigner *s3.Presigner, s3 *s3.S3) *AwsService {
 func (s *AwsService) CreatePresignPostUrl() (*model.PresignResult, error) {
 	return s.presigner.PresignPut("audio/wav", 1*time.Minute)
 }
+
+func (s *AwsService) Get(objectKey string) ([]byte, error) {
+	return s.s3.Get(objectKey)
+}
+
+func (s *AwsService) Delete(objectKey string) error {
+	return s.s3.Delete(objectKey)
+}

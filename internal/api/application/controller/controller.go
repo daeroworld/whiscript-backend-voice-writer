@@ -31,6 +31,24 @@ func (ctrl *Controller) Generate(filename string, audio []byte) (string, error) 
 	return file.Id.String(), err
 }
 
+func (ctrl *Controller) GenerateFromS3(objectKey string) (string, error) {
+	audio, err := ctrl.awsSvc.Get(objectKey)
+	if err != nil {
+		return "", err
+	}
+	file, err := ctrl.svc.Init(objectKey, audio)
+	if err != nil {
+		return "", err
+	}
+	slices, err := ctrl.svc.Slice(objectKey, audio)
+	if err != nil {
+		return "", err
+	}
+	ctrl.svc.CompleteChunking(file, slices)
+	ctrl.awsSvc.Delete(objectKey)
+	return file.Id.String(), err
+}
+
 func (ctrl *Controller) GetPesign() (*model.Presign, error) {
 	res, err := ctrl.awsSvc.CreatePresignPostUrl()
 	return &model.Presign{

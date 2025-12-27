@@ -9,5 +9,6 @@ import (
 type IController interface {
 	api.IController
 	Generate(id string, audio []byte) (string, error)
+	GenerateFromS3(objectKey string) (string, error)
 	GetPesign() (*model.Presign, error)
 }

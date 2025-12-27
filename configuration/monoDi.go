@@ -114,7 +114,7 @@ func (c *MonoContainer) InitDependency(db interface{}) error {
 	)
 
 	presigner := s3.NewPresigner(cfg, c.Variable.AwsConfig.BucketName)
-	s3 := s3.NewS3(c.Variable.AwsConfig.BucketName)
+	s3 := s3.NewS3(cfg, c.Variable.AwsConfig.BucketName)
 
 	svc := service.NewService(fileRepo, chunkRepo)
 	awsSvc := aws.NewAwsService(presigner, s3)

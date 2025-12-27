@@ -5,7 +5,6 @@ import (
 	"io"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
@@ -14,12 +13,7 @@ type S3 struct {
 	Bucket string
 }
 
-func NewS3(bucket string) *S3 {
-	ctx := context.Background()
-	cfg, err := config.LoadDefaultConfig(ctx)
-	if err != nil {
-		return nil
-	}
+func NewS3(cfg aws.Config, bucket string) *S3 {
 
 	client := s3.NewFromConfig(cfg)
 
@@ -30,10 +24,10 @@ func NewS3(bucket string) *S3 {
 }
 
 func (s *S3) Get(
-	ctx context.Context,
+
 	objectKey string,
 ) ([]byte, error) {
-
+	ctx := context.Background()
 	out, err := s.Client.GetObject(ctx, &s3.GetObjectInput{
 		Bucket: aws.String(s.Bucket),
 		Key:    aws.String(objectKey),
@@ -44,4 +38,15 @@ func (s *S3) Get(
 	defer out.Body.Close()
 
 	return io.ReadAll(out.Body)
+}
+
+func (s *S3) Delete(objectKey string) error {
+	ctx := context.Background()
+
+	_, err := s.Client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: aws.String(s.Bucket),
+		Key:    aws.String(objectKey),
+	})
+
+	return err
 }

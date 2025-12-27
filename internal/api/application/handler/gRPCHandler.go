@@ -24,7 +24,7 @@ func (h *GRPCHandler) Submit(ctx context.Context, req *pb.VoiceSubmitRequest) (*
 }
 
 func (h *GRPCHandler) Presign(ctx context.Context, req *pb.PresignRequest) (*pb.PresignResponse, error) {
-	presign, err := h.ctrl.GetPesign()
+	presign, err := h.ctrl.GetPesign(req.GetObjectKey())
 	return &pb.PresignResponse{
 		Url:       presign.Url,
 		ObjectKey: presign.ObjectKey,

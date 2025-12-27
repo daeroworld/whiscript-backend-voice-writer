@@ -49,8 +49,8 @@ func (ctrl *Controller) GenerateFromS3(objectKey string) (string, error) {
 	return file.Id.String(), err
 }
 
-func (ctrl *Controller) GetPesign() (*model.Presign, error) {
-	res, err := ctrl.awsSvc.CreatePresignPostUrl()
+func (ctrl *Controller) GetPesign(objectKey string) (*model.Presign, error) {
+	res, err := ctrl.awsSvc.CreatePresignPostUrl(objectKey)
 	return &model.Presign{
 		Url:       res.UploadUrl,
 		ObjectKey: res.ObjectKey,
